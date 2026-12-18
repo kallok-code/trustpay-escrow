@@ -28,6 +28,7 @@ interface Config {
   indexerPollIntervalMs: number;
   indexerEnabled: boolean;
   telegramBotToken: string;
+  dbPoolMax: number;
 }
 
 export const env: Config = {
@@ -52,6 +53,7 @@ export const env: Config = {
   indexerPollIntervalMs: parseInt(process.env.INDEXER_POLL_INTERVAL_MS || '5000', 10),
   indexerEnabled: process.env.INDEXER_ENABLED !== 'false',
   telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || '',
+  dbPoolMax: Math.max(1, parseInt(process.env.DB_POOL_MAX || '10', 10) || 10),
 };
 
 export function validateEnv(source: NodeJS.ProcessEnv = process.env): void {
