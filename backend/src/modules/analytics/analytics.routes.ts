@@ -1,9 +1,10 @@
+import { createAsyncRouter } from '../../shared/middleware/asyncHandler.js';
 import { Router } from 'express';
 import { logger } from '../../shared/utils/logger.js';
 import { env } from '../../config/env.js';
 import { prisma } from '../../config/prisma.js';
 
-const router = Router();
+const router = createAsyncRouter();
 
 type CapitalRow = { token: string; locked: number; contracts: number };
 type SettlementRow = { date: string; token: string; volume: number; transactions: number; averageBudget: number };

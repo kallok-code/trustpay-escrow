@@ -1,3 +1,4 @@
+import { createAsyncRouter } from '../../shared/middleware/asyncHandler.js';
 import { Router } from 'express';
 import {
   connectWallet,
@@ -7,7 +8,7 @@ import {
 import { getUserReputation } from '../reviews/review.controller.js';
 import { authenticate } from '../../shared/middleware/auth.js';
 
-const router = Router();
+const router = createAsyncRouter();
 
 router.post('/connect', connectWallet);
 router.get('/me/notification-preferences', authenticate, getNotificationPreferences);

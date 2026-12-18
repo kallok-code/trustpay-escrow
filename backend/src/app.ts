@@ -8,6 +8,7 @@ import cookieParser from 'cookie-parser';
 import { logger, stream } from './shared/utils/logger.js';
 import { correlationMiddleware, getRequestId } from './shared/middleware/correlation.js';
 import { AppError } from './shared/utils/errors.js';
+import { apiNotFoundHandler } from './shared/middleware/notFound.js';
 import analyticsRouter from './modules/analytics/analytics.routes.js';
 import authRouter from './modules/auth/auth.routes.js';
 import projectsRouter from './modules/projects/project.routes.js';
@@ -76,6 +77,9 @@ app.get('/health', (req, res) => {
     message: 'TrustPay Escrow API is running securely'
   });
 });
+
+// 404 for unmatched /api/* routes: structured JSON instead of default HTML
+app.use('/api', apiNotFoundHandler);
 
 // Centralized Catch-All Error Handler Middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

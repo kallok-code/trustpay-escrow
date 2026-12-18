@@ -1,3 +1,4 @@
+import { createAsyncRouter } from '../../shared/middleware/asyncHandler.js';
 import { Router } from 'express';
 import { getProjects, createProject, getProjectById, updateProject } from './project.controller.js';
 import { createProjectFileUploadUrl } from './project.files.controller.js';
@@ -5,7 +6,7 @@ import { createReview, getProjectReviews } from '../reviews/review.controller.js
 import { cacheMiddleware, invalidateCache } from '../../shared/middleware/cache.js';
 import { authenticate, optionalAuthenticate } from '../../shared/middleware/auth.js';
 
-const router = Router();
+const router = createAsyncRouter();
 
 // Cache projects listing for 60 seconds (public-only; auth-aware inside handler/cache)
 router.get('/', optionalAuthenticate, cacheMiddleware(60), getProjects);

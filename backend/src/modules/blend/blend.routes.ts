@@ -1,9 +1,10 @@
+import { createAsyncRouter } from '../../shared/middleware/asyncHandler.js';
 import { Router, Request, Response } from 'express';
 import { getBlendPools } from './blend.service.js';
 import { env } from '../../config/env.js';
 import { logger } from '../../shared/utils/logger.js';
 
-const router = Router();
+const router = createAsyncRouter();
 
 /**
  * GET /api/blend/pools

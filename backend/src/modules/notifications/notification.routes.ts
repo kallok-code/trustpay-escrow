@@ -1,3 +1,4 @@
+import { createAsyncRouter } from '../../shared/middleware/asyncHandler.js';
 import { Router } from 'express';
 import {
   getNotificationsHandler,
@@ -8,7 +9,7 @@ import {
 } from './notification.controller.js';
 import { authenticate, authenticateSse } from '../../shared/middleware/auth.js';
 
-const router = Router();
+const router = createAsyncRouter();
 
 // Real-Time Push Gateway (SSE) endpoints (placed before /:address to prevent path param collision)
 router.get('/stream', authenticateSse, streamNotificationsHandler);

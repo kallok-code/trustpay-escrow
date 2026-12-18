@@ -1,8 +1,9 @@
+import { createAsyncRouter } from '../../shared/middleware/asyncHandler.js';
 import { Router } from 'express';
 import { authenticate } from '../../shared/middleware/auth.js';
 import { addEvidence, createDispute, getDisputeById, listDisputes, resolveDispute } from './dispute.controller.js';
 
-const router = Router();
+const router = createAsyncRouter();
 
 // Every dispute endpoint requires a SEP-0010 session; per-project RBAC is enforced in the handlers.
 router.use(authenticate);

@@ -1,8 +1,9 @@
+import { createAsyncRouter } from '../../shared/middleware/asyncHandler.js';
 import { Router } from 'express';
 import { getChallenge, verifyChallenge, getMe, logout, createSseTicket } from './auth.controller.js';
 import { authenticate } from '../../shared/middleware/auth.js';
 
-const router = Router();
+const router = createAsyncRouter();
 
 router.get('/challenge', getChallenge);
 router.post('/verify', verifyChallenge);

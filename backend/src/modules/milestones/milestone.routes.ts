@@ -1,9 +1,10 @@
+import { createAsyncRouter } from '../../shared/middleware/asyncHandler.js';
 import { Router } from 'express';
 import { createMilestone, updateMilestoneStatus, requestRevision } from './milestone.controller.js';
 import { invalidateCache } from '../../shared/middleware/cache.js';
 import { authenticate } from '../../shared/middleware/auth.js';
 
-const router = Router();
+const router = createAsyncRouter();
 
 // Protected by SEP-0010 Authenticate
 router.post(
