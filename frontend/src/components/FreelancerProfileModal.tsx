@@ -5,6 +5,7 @@ import { CryptoId } from '@/components/ui/CryptoId';
 import { AccessibleModal } from '@/components/a11y/AccessibleModal';
 import { ZkAttestationBadge } from './ZkAttestationBadge';
 import type { ApplicantCardData } from './ApplicantCard';
+import { toSafeCandidateUrl } from '@/lib/validators';
 
 export interface FreelancerProfileModalProps {
   applicant: ApplicantCardData | null;
@@ -18,6 +19,7 @@ export function FreelancerProfileModal({ applicant, onClose }: FreelancerProfile
   const walletAddr = applicant.stellar_address || applicant.freelancer_address || applicant.name || '';
   const coverText = applicant.cover_note || applicant.pitch || 'No cover note provided.';
   const portfolioUrl = applicant.portfolio_url;
+  const safePortfolioUrl = portfolioUrl ? toSafeCandidateUrl(portfolioUrl) : null;
 
   return (
     <AccessibleModal
@@ -60,14 +62,25 @@ export function FreelancerProfileModal({ applicant, onClose }: FreelancerProfile
           {portfolioUrl && (
             <div className="space-y-1.5">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#71717a]">Portfolio</span>
-              <a
-                href={portfolioUrl.startsWith('http') ? portfolioUrl : `https://${portfolioUrl}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium hover:underline"
-              >
-                {portfolioUrl} ↗
-              </a>
+              {safePortfolioUrl ? (
+                <a
+                  href={safePortfolioUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium hover:underline"
+                >
+                  {portfolioUrl} ↗
+                </a>
+              ) : (
+                <span
+                  role="note"
+                  data-testid="unsafe-portfolio-badge"
+                  className="inline-flex items-center gap-1.5 text-xs text-amber-400 bg-amber-950/40 px-3 py-1.5 rounded-xl border border-amber-500/30"
+                  title={portfolioUrl}
+                >
+                  ⚠️ Unsafe portfolio link blocked
+                </span>
+              )}
             </div>
           )}
         </div>

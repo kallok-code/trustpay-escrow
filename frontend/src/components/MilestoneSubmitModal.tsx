@@ -21,6 +21,7 @@ import { ImageLightboxModal } from './ImageLightboxModal';
 import { MarkdownDeliverableEditor } from './MarkdownDeliverableEditor';
 import { DeliverableDiffViewer } from './DeliverableDiffViewer';
 import { DeliverableFolderTree } from './DeliverableFolderTree';
+import { toSafeExternalUrl } from '@/lib/validators';
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -402,12 +403,24 @@ export function MilestoneSubmitModal({
                       : verification?.unverifiable
                         ? 'bg-[#451a03] text-[#f97316] border border-[#78350f]'
                         : 'bg-[#450a0a] text-[#f87171] border border-[#7f1d1d]';
+                  const safeUrl = toSafeExternalUrl(url);
                   return (
                     <li key={url} className="flex items-center justify-between gap-2 bg-[#1c1c20] border border-[#27272a] rounded-xl px-3 py-2">
                       <div className="min-w-0 space-y-0.5">
-                        <a href={url} target="_blank" rel="noreferrer" className="block truncate text-xs text-indigo-400 hover:underline">
-                          {url}
-                        </a>
+                        {safeUrl ? (
+                          <a href={safeUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-xs text-indigo-400 hover:underline">
+                            {url}
+                          </a>
+                        ) : (
+                          <span
+                            role="note"
+                            data-testid="unsafe-url-badge"
+                            className="block truncate text-xs text-amber-400"
+                            title={url}
+                          >
+                            ⚠️ Unsafe or invalid link blocked
+                          </span>
+                        )}
                         {verification?.reason && <p className="text-[10px] text-[#71717a]">{verification.reason}</p>}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">

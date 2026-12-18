@@ -7,6 +7,7 @@ import { deriveDeterministicReputation } from '@/lib/api';
 import { ReputationScorecard, ReputationTierBadge } from './ReputationScorecard';
 import { CryptoId } from '@/components/ui/CryptoId';
 import { StarButton } from '@/components/StarredFreelancersList';
+import { toSafeCandidateUrl } from '@/lib/validators';
 
 export interface ApplicantCardData {
   id: string;
@@ -79,6 +80,7 @@ export function ApplicantCard({
     applicant.stellar_address || applicant.freelancer_address || applicant.name || 'GAUBK...NLSGV';
   const coverText = applicant.cover_note || applicant.pitch || 'No cover note provided.';
   const portfolioUrl = applicant.portfolio_url;
+  const safePortfolioUrl = portfolioUrl ? toSafeCandidateUrl(portfolioUrl) : null;
   const demoUrl = applicant.demo_url || applicant.demoUrl;
   const currentStatus = applicant.status || (applicant.granted ? 'accepted' : 'pending');
   const prevStatusRef = useRef(currentStatus);
@@ -263,16 +265,28 @@ export function ApplicantCard({
           <h4 className="text-[11px] font-semibold text-[#71717a] uppercase tracking-wider">
             Portfolio Link
           </h4>
-          <a
-            href={portfolioUrl.startsWith('http') ? portfolioUrl : `https://${portfolioUrl}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center space-x-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium hover:underline bg-indigo-500/10 px-3 py-1.5 rounded-xl border border-indigo-500/20 transition-all max-w-full truncate"
-          >
-            <span aria-hidden="true">🌐</span>
-            <span className="truncate">{portfolioUrl}</span>
-            <span aria-hidden="true">↗</span>
-          </a>
+          {safePortfolioUrl ? (
+            <a
+              href={safePortfolioUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center space-x-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium hover:underline bg-indigo-500/10 px-3 py-1.5 rounded-xl border border-indigo-500/20 transition-all max-w-full truncate"
+            >
+              <span aria-hidden="true">🌐</span>
+              <span className="truncate">{portfolioUrl}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          ) : (
+            <span
+              role="note"
+              data-testid="unsafe-portfolio-badge"
+              className="inline-flex items-center gap-1.5 text-xs text-amber-400 bg-amber-950/40 px-3 py-1.5 rounded-xl border border-amber-500/30"
+              title={portfolioUrl}
+            >
+              <span aria-hidden="true">⚠️</span>
+              Unsafe portfolio link blocked
+            </span>
+          )}
         </div>
       )}
 

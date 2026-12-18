@@ -226,3 +226,107 @@ export const deliverableSubmissionSchema = z.object({
   githubPrUrls: z.array(githubPrUrlSchema).max(10, 'At most 10 pull request links are allowed'),
   files: z.array(deliverableFileSchema).max(MAX_DELIVERABLE_FILES, `At most ${MAX_DELIVERABLE_FILES} files are allowed`).optional(),
 });
+
+// ---------------------------------------------------------------------------
+// External URL safety guard (#438)
+// ---------------------------------------------------------------------------
+export interface SafeExternalUrlOptions {
+  /** Allow local `blob:` preview URLs created via URL.createObjectURL. */
+  allowBlob?: boolean;
+}
+
+const IPFS_GATEWAY_BASE = 'https://ipfs.io/ipfs/';
+const LOCAL_HTTP_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+const NAMED_URI_ENTITIES: Record<string, string> = {
+  colon: ':',
+  tab: '\t',
+  newline: '\n',
+  sol: '/',
+  quest: '?',
+  num: '#',
+  period: '.',
+};
+
+function fromCodePointSafe(code: number): string {
+  if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) return '';
+  try {
+    return String.fromCodePoint(code);
+  } catch {
+    return '';
+  }
+}
+
+function decodeUriObfuscations(value: string): string {
+  return value
+    .replace(/&#x([0-9a-f]+);?/gi, (_match, hex) => fromCodePointSafe(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);?/g, (_match, dec) => fromCodePointSafe(Number.parseInt(dec, 10)))
+    .replace(/&([a-z]+);?/gi, (match, name) => NAMED_URI_ENTITIES[String(name).toLowerCase()] ?? match);
+}
+
+/**
+ * Returns a safe, clickable external URL for rendered user-supplied links, or `null`
+ * when the value must not be rendered as a link (javascript:, vbscript:, file:,
+ * data:text/html, obfuscated/whitespace-padded schemes, ...).
+ *
+ * Allowed: `https:` links, `http://localhost` development links, `ipfs://<cid>`
+ * (normalized to a public HTTPS gateway), and `blob:` previews when `allowBlob` is set.
+ */
+export function toSafeExternalUrl(rawUrl: unknown, options: SafeExternalUrlOptions = {}): string | null {
+  if (typeof rawUrl !== 'string') return null;
+
+  const decoded = decodeUriObfuscations(rawUrl);
+  // Browsers ignore ASCII controls/whitespace around and inside the scheme ("java\tscript:").
+  const cleaned = decoded.replace(/[\u0000-\u001f\u007f\u00a0\ufeff]/g, '').trim();
+  if (!cleaned) return null;
+
+  if (/^blob:/i.test(cleaned)) {
+    if (!options.allowBlob || /\s/.test(cleaned)) return null;
+    // Real preview URLs look like blob:https://host/<uuid>; synthetic fixtures use blob:<id>.
+    if (!/^blob:(https?:\/\/|[A-Za-z0-9_-]+$)/i.test(cleaned)) return null;
+    try {
+      const parsed = new URL(cleaned);
+      if (parsed.protocol === 'blob:') return parsed.href;
+    } catch {
+      return cleaned;
+    }
+    return null;
+  }
+
+  if (/^ipfs:/i.test(cleaned)) {
+    const rest = cleaned.replace(/^ipfs:\/\//i, '').replace(/^ipfs\//i, '');
+    if (!/^[A-Za-z0-9]{10,}(?:[/?#].*)?$/.test(rest)) return null;
+    try {
+      return new URL(`${IPFS_GATEWAY_BASE}${rest}`).href;
+    } catch {
+      return null;
+    }
+  }
+
+  if (/^https?:\/\//i.test(cleaned)) {
+    try {
+      const parsed = new URL(cleaned);
+      if (parsed.protocol === 'https:') return parsed.href;
+      if (parsed.protocol === 'http:' && LOCAL_HTTP_HOSTNAMES.has(parsed.hostname.toLowerCase())) {
+        return parsed.href;
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Normalizes a bare portfolio-style value (e.g. "github.com/me") to a candidate URL,
+ * rejecting raw values whose explicit scheme is unsafe.
+ */
+export function toSafeCandidateUrl(rawUrl: unknown): string | null {
+  if (typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  const direct = toSafeExternalUrl(trimmed);
+  if (direct) return direct;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) || trimmed.startsWith('//')) return null;
+  return toSafeExternalUrl(`https://${trimmed}`);
+}

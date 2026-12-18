@@ -27,6 +27,7 @@ import { CalendarExportButton } from '@/components/CalendarExportButton';
 import { ContractSecurityModal } from '@/components/ContractSecurityModal';
 import { MutualCancellationModal } from '@/components/MutualCancellationModal';
 import { useWalletStore } from '@/store/walletStore';
+import { toSafeExternalUrl } from '@/lib/validators';
 import { authFetch } from '@/lib/api';
 import { CryptoId } from '@/components/ui/CryptoId';
 
@@ -1342,22 +1343,36 @@ export default function ProjectDetailsPage() {
                         </div>
                       )}
 
-                      {m.deliverable_url && (
-                        <div className="pl-10 pt-1 flex flex-wrap items-center gap-2">
-                          <div className="text-xs text-indigo-400 flex items-center gap-2">
-                            <span className="text-slate-500 font-medium">Deliverable Link:</span>
-                            <a
-                              href={m.deliverable_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="underline hover:text-indigo-300 truncate max-w-xs font-mono text-[11px]"
-                            >
-                              {m.deliverable_url}
-                            </a>
+                      {m.deliverable_url && (() => {
+                        const safeDeliverableUrl = toSafeExternalUrl(m.deliverable_url);
+                        return (
+                          <div className="pl-10 pt-1 flex flex-wrap items-center gap-2">
+                            <div className="text-xs text-indigo-400 flex items-center gap-2">
+                              <span className="text-slate-500 font-medium">Deliverable Link:</span>
+                              {safeDeliverableUrl ? (
+                                <a
+                                  href={safeDeliverableUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="underline hover:text-indigo-300 truncate max-w-xs font-mono text-[11px]"
+                                >
+                                  {m.deliverable_url}
+                                </a>
+                              ) : (
+                                <span
+                                  role="note"
+                                  data-testid="unsafe-url-badge"
+                                  className="inline-flex items-center gap-1 text-amber-400 bg-amber-950/40 border border-amber-500/30 px-2 py-0.5 rounded-lg text-[11px]"
+                                  title={m.deliverable_url}
+                                >
+                                  ⚠️ Unsafe or invalid link blocked
+                                </span>
+                              )}
+                            </div>
+                            <GitDeliverableBadge url={m.deliverable_url} commitHash={m.deliverable_hash} />
                           </div>
-                          <GitDeliverableBadge url={m.deliverable_url} commitHash={m.deliverable_hash} />
-                        </div>
-                      )}
+                        );
+                      })()}
 
                       {m.deliverable_notes && (
                         <div className="pl-10 pt-1">

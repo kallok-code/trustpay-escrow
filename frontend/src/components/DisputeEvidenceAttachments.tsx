@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { downloadBlob } from '@/lib/share-card';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { AnnotatedEvidence, EvidenceAnnotationCanvas } from './EvidenceAnnotationCanvas';
+import { toSafeExternalUrl } from '@/lib/validators';
 
 export const MAX_EVIDENCE_FILES = 5;
 export const MAX_EVIDENCE_SOURCE_BYTES = 10 * 1024 * 1024;
@@ -130,10 +131,22 @@ export function DisputeEvidenceAttachments({ onChange }: DisputeEvidenceAttachme
 
       {items.length > 0 && (
         <ul className="space-y-2" aria-label="Prepared evidence">
-          {items.map((item) => (
+          {items.map((item) => {
+            const safePreviewUrl = toSafeExternalUrl(item.previewUrl, { allowBlob: true });
+            return (
             <li key={item.id} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950 p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={item.previewUrl} alt={item.filename} className="h-12 w-16 rounded object-cover border border-slate-800" />
+              {safePreviewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={safePreviewUrl} alt={item.filename} className="h-12 w-16 rounded object-cover border border-slate-800" />
+              ) : (
+                <span
+                  role="note"
+                  data-testid="unsafe-media-badge"
+                  className="h-12 w-16 flex items-center justify-center text-[10px] text-amber-400 bg-amber-950/40 border border-amber-500/30 rounded text-center"
+                >
+                  ⚠️ Blocked
+                </span>
+              )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs text-slate-200">{item.filename}</p>
                 <p className="text-[11px] text-slate-500">{formatSize(item.blob.size)} · sanitized PNG</p>
@@ -154,7 +167,8 @@ export function DisputeEvidenceAttachments({ onChange }: DisputeEvidenceAttachme
                 Remove
               </button>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 
@@ -179,7 +193,7 @@ export function DisputeEvidenceAttachments({ onChange }: DisputeEvidenceAttachme
           >
             <h3 className="text-base font-bold text-white mb-3">Annotate &amp; redact evidence</h3>
             <EvidenceAnnotationCanvas
-              imageSrc={editing.url}
+              imageSrc={toSafeExternalUrl(editing.url, { allowBlob: true }) ?? ''}
               fileName={editing.file.name}
               onExport={handleExport}
               onCancel={closeEditor}

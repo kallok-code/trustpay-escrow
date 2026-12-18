@@ -4,6 +4,7 @@ import React, { useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { AnnotatedEvidence, EvidenceAnnotationCanvas } from './EvidenceAnnotationCanvas';
+import { toSafeExternalUrl } from '@/lib/validators';
 
 export interface ImageLightboxModalProps {
   imageUrl: string | null;
@@ -36,7 +37,8 @@ export function ImageLightboxModal({
 
   if (!imageUrl) return null;
 
-  const isPdfFile = isPdf || imageUrl.toLowerCase().endsWith('.pdf');
+  const safeImageUrl = toSafeExternalUrl(imageUrl, { allowBlob: true });
+  const isPdfFile = isPdf || (safeImageUrl ?? '').toLowerCase().split('?')[0].endsWith('.pdf');
 
   const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 0.25, 3.5));
   const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 0.25, 0.5));
@@ -118,10 +120,18 @@ export function ImageLightboxModal({
 
       {/* Main Zoomable Media Stage */}
       <div className="flex-1 w-full flex items-center justify-center overflow-auto p-4 relative my-auto">
-        {annotating && onAnnotatedExport && !isPdfFile ? (
+        {!safeImageUrl ? (
+          <div
+            role="alert"
+            data-testid="unsafe-media-badge"
+            className="max-w-md text-center text-sm text-amber-300 bg-amber-950/40 border border-amber-500/30 rounded-2xl px-6 py-4"
+          >
+            ⚠️ Preview blocked: this media URL is not allowed for display.
+          </div>
+        ) : annotating && onAnnotatedExport && !isPdfFile ? (
           <div className="w-full max-w-5xl">
             <EvidenceAnnotationCanvas
-              imageSrc={imageUrl}
+              imageSrc={safeImageUrl}
               fileName={imageAlt}
               onExport={(result) => {
                 onAnnotatedExport(result);
@@ -136,7 +146,7 @@ export function ImageLightboxModal({
             className="w-full max-w-4xl h-[75vh] bg-[#18181b] rounded-2xl border border-[#333338] shadow-2xl overflow-hidden transition-transform duration-200"
           >
             <iframe
-              src={imageUrl}
+              src={safeImageUrl}
               title={imageAlt}
               className="w-full h-full border-0"
             />
@@ -144,7 +154,7 @@ export function ImageLightboxModal({
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={imageUrl}
+            src={safeImageUrl}
             alt={imageAlt}
             style={{ transform: `scale(${zoomLevel})` }}
             className="max-h-[78vh] max-w-[90vw] object-contain rounded-2xl shadow-2xl transition-transform duration-200 ease-out border border-[#333338] select-none"
