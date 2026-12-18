@@ -5,7 +5,7 @@ import { logger } from './shared/utils/logger.js';
 import { startAutoReleaseWorker } from './modules/auto-release/autoRelease.service.js';
 import { startIndexerWorker } from './services/indexer.service.js';
 import { stopIndexerWorker } from './services/indexer.service.js';
-import { attachCollaborationWebSocket } from './services/collaboration.service.js';
+import { attachCollaborationWebSocket, shutdownCollaboration } from './services/collaboration.service.js';
 import { realtimeService } from './services/realtime.service.js';
 import { redisCache } from './config/redis.js';
 import { disconnectPrisma } from './config/prisma.js';
@@ -29,6 +29,7 @@ async function shutdown(signal: string): Promise<void> {
   stopIndexerWorker();
   realtimeService.stopHeartbeat();
   collaborationWebSocket.close();
+  await shutdownCollaboration();
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await redisCache.disconnect();
   await disconnectPrisma();

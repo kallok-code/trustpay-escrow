@@ -299,3 +299,15 @@ model Review {
   @@index([revieweeAddress], map: "idx_reviews_reviewee")
   @@map("reviews")
 }
+
+// ==============================================================================
+// 12. Collaboration Document Model (durable Yjs CRDT snapshots for scope rooms)
+// ==============================================================================
+model CollaborationDocument {
+  roomId      String   @id @map("room_id")
+  stateBase64 String   @map("state_base64")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("collaboration_documents")
+}
