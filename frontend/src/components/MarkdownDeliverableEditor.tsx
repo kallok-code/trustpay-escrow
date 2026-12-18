@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useMemo } from 'react';
+import { sanitizeMarkdownHtml, isSafeUrl } from '@/lib/sanitize';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { toast } from 'sonner';
@@ -229,6 +230,8 @@ export function MarkdownDeliverableEditor({
     fileInputRef.current?.click();
   };
 
+  const sanitizedPreview = useMemo(() => sanitizeMarkdownHtml(value), [value]);
+
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
       // Let the native paste handler deal with it
@@ -378,10 +381,26 @@ export function MarkdownDeliverableEditor({
           className="min-h-[180px] px-4 py-3 text-sm text-[#d4d4d8] leading-relaxed overflow-y-auto max-h-[360px] [&_a]:text-indigo-400 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-[#3f3f46] [&_blockquote]:pl-3 [&_blockquote]:text-[#a1a1aa] [&_code]:bg-[#232326] [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-white [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-white [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-white [&_li]:list_item [&_li]:ml-5 [&_ol]:list-decimal [&_ol]:my-2 [&_pre]:bg-[#0b0b10] [&_pre]:border [&_pre]:border-[#27272a] [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_pre_code]:bg-transparent [&_strong]:font-bold [&_strong]:text-white [&_ul]:list-disc [&_ul]:my-2"
         >
           {value.trim() ? (
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: ({ children, href }) => (
-              <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
-            ) }}>
-              {value}
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              urlTransform={(url) => (isSafeUrl(url) ? url : '')}
+              components={{
+                a: ({ children, href }) => (
+                  <a
+                    href={isSafeUrl(href) ? href : undefined}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                  >
+                    {children}
+                  </a>
+                ),
+                img: ({ src, alt }) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={isSafeUrl(src) ? src : undefined} alt={alt ?? ''} className="max-w-full rounded-lg" />
+                ),
+              }}
+            >
+              {sanitizedPreview}
             </ReactMarkdown>
           ) : (
             <span className="text-[#71717a] italic">Nothing to preview yet.</span>
