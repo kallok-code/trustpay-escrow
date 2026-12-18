@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 
 import { logger, stream } from './shared/utils/logger.js';
 import { correlationMiddleware, getRequestId } from './shared/middleware/correlation.js';
+import { csrfProtection, resolveAllowedOrigins } from './shared/middleware/csrf.js';
 import { AppError } from './shared/utils/errors.js';
 import analyticsRouter from './modules/analytics/analytics.routes.js';
 import authRouter from './modules/auth/auth.routes.js';
@@ -24,15 +25,16 @@ export const app = express();
 app.set('trust proxy', 1);
 
 const corsOptions = {
-  origin: ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:3001', 'http://127.0.0.1:3001'],
+  origin: resolveAllowedOrigins(),
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-Requested-With', 'X-CSRF-Token'],
   credentials: true,
 };
 
 app.use(correlationMiddleware);
 app.use(cors(corsOptions));
 app.use(cookieParser());
+app.use(csrfProtection);
 app.use(morgan(MORGAN_REDACTED_COMBINED, { stream }));
 app.use(helmet());
 

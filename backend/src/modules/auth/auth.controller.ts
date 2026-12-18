@@ -6,6 +6,7 @@ import { serverKeypair } from '../../config/stellar.js';
 import { supabase } from '../../config/supabase.js';
 import { logger } from '../../shared/utils/logger.js';
 import { AuthenticatedRequest } from '../../shared/middleware/auth.js';
+import { clearCsrfCookie, setCsrfCookie } from '../../shared/middleware/csrf.js';
 import { CHALLENGE_TTL_SECONDS, recordIssuedChallenge, transitionChallenge } from './challengeStore.js';
 
 /** Transaction hash of a challenge: identical for the issued XDR and the client-signed XDR. */
@@ -171,6 +172,7 @@ export const verifyChallenge = async (req: Request, res: Response) => {
         maxAge: 7 * 24 * 60 * 60 * 1000,
         path: '/',
       });
+      setCsrfCookie(res);
 
       return res.status(200).json({
         message: 'Authenticated successfully via Stellar SEP-0010',
@@ -248,6 +250,7 @@ export const verifyChallenge = async (req: Request, res: Response) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
       path: '/',
     });
+    setCsrfCookie(res);
 
     return res.status(201).json({
       message: 'User registered and authenticated successfully',
@@ -317,6 +320,7 @@ export const logout = (req: Request, res: Response) => {
     sameSite: 'lax',
     path: '/',
   });
+  clearCsrfCookie(res);
   return res.status(200).json({ message: 'Logged out successfully' });
 };
 
