@@ -19,9 +19,13 @@ import messageRouter from './modules/messages/message.router.js';
 import disputesRouter from './modules/disputes/dispute.routes.js';
 import blendRouter from './modules/blend/blend.routes.js';
 import { redisCache } from './config/redis.js';
+import stellarTomlRouter from './modules/auth/stellarToml.routes.js';
 
 export const app = express();
 app.set('trust proxy', 1);
+
+// SEP-0001 stellar.toml for wallet discovery (wildcard CORS, mounted before the API limiter)
+app.use('/.well-known/stellar.toml', stellarTomlRouter);
 
 const corsOptions = {
   origin: ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:3001', 'http://127.0.0.1:3001'],

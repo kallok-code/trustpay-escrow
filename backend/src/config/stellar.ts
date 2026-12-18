@@ -8,15 +8,17 @@ if (env.stellarServerSecret && StrKey.isValidEd25519SecretSeed(env.stellarServer
   serverKeypair = Keypair.fromSecret(env.stellarServerSecret);
   logger.info(`Loaded server Stellar signing keypair: ${serverKeypair.publicKey()}`);
 } else if (env.nodeEnv === 'production') {
-  throw new Error('STELLAR_SERVER_SECRET must be a valid Ed25519 secret seed in production');
+  // Fail fast: never boot production with a fallback/ephemeral signing key.
+  throw new Error('STELLAR_SERVER_SECRET must be set to a valid Ed25519 secret seed in production');
 } else {
   if (env.stellarServerSecret) {
-    logger.warn('Failed to parse STELLAR_SERVER_SECRET, falling back to default keypair');
+    logger.warn('Invalid STELLAR_SERVER_SECRET, generating an ephemeral keypair for this process');
   }
-  // Deterministic fallback seed for development/test stability
-  const fallbackSeed = 'SC24NW7QKHHVP6A3ID4ZNEI5R3V3VM47BEFOBVBWAFX3RXCMLMO6FD7C';
-  serverKeypair = Keypair.fromSecret(fallbackSeed);
-  logger.info(`Initialized default server Stellar signing keypair: ${serverKeypair.publicKey()}`);
+  // #474: no hardcoded secret seed — a fresh ephemeral keypair per boot in development/test only.
+  serverKeypair = Keypair.random();
+  logger.warn(
+    `Initialized ephemeral server Stellar signing keypair for ${env.nodeEnv}: ${serverKeypair.publicKey()}`
+  );
 }
 
 export { serverKeypair };
