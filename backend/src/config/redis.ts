@@ -4,34 +4,45 @@ import { logger } from '../shared/utils/logger.js';
 
 let client: Redis | null = null;
 let isConnected = false;
+let degradedLogged = false;
+
+/**
+ * Capped exponential backoff with jitter for ioredis reconnection.
+ * Never returns null: a transient Redis outage can no longer permanently
+ * disable the client until the Node process is restarted.
+ */
+export function computeRedisRetryDelay(times: number): number {
+  const base = Math.min(500 * Math.pow(2, Math.max(times - 1, 0)), 30_000);
+  return base + Math.floor(Math.random() * 250);
+}
 
 if (env.redisUrl) {
   try {
     client = new Redis(env.redisUrl, {
       lazyConnect: true,
       maxRetriesPerRequest: 2,
-      retryStrategy: (times) => {
-        if (times > 3) {
-          logger.warn(`[Redis] Connection retry limit reached (${times}). Pausing retries.`);
-          return null; // Stop retrying
-        }
-        return Math.min(times * 500, 2000);
-      },
+      enableOfflineQueue: false,
+      retryStrategy: (times) => computeRedisRetryDelay(times),
     });
 
     client.on('connect', () => {
       isConnected = true;
+      degradedLogged = false;
       logger.info('[Redis] Successfully connected to Redis cache server');
     });
 
     client.on('ready', () => {
       isConnected = true;
+      degradedLogged = false;
       logger.info('[Redis] Redis client is ready to process requests');
     });
 
     client.on('error', (err) => {
       isConnected = false;
-      logger.warn(`[Redis] Connection error: ${err.message}`);
+      if (!degradedLogged) {
+        degradedLogged = true;
+        logger.warn(`[Redis] Connection error: ${err.message} (repeated connection errors suppressed until reconnect)`);
+      }
     });
 
     client.on('close', () => {
