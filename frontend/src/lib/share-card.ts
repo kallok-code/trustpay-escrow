@@ -1,4 +1,5 @@
 import type { Milestone, Project } from '@/types';
+import { revokeObjectUrlLater } from '@/lib/object-url';
 
 export type CardTheme = 'dark' | 'light';
 
@@ -145,6 +146,6 @@ export function downloadBlob(blob: Blob, filename: string, doc: Document = docum
   doc.body.appendChild(a);
   a.click();
   a.remove();
-  // Revoke on the next tick so the browser has started the download.
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  // Revoke after the browser has had time to start reading the blob.
+  revokeObjectUrlLater(url);
 }

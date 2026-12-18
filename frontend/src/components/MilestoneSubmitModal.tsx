@@ -6,6 +6,7 @@ import { useWalletStore } from '@/store/walletStore';
 import { formatAttachmentLine, hasSubtleCrypto, sha256Hex, truncateHash } from '@/lib/checksum';
 import { authFetch } from '@/lib/api';
 import { AccessibleModal } from '@/components/a11y/AccessibleModal';
+import { useManagedObjectUrls } from '@/hooks/useManagedObjectUrls';
 import { announcePolite } from '@/components/a11y/LiveAnnouncer';
 import { submitMilestoneOnChain, type TxStage } from '@/lib/soroban';
 import {
@@ -102,13 +103,9 @@ export function MilestoneSubmitModal({
   const [txStatus, setTxStatus] = useState<{ stage: TxStage | 'validating'; message: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
-  const objectUrlsRef = useRef(new Set<string>());
+  const managedUrls = useManagedObjectUrls();
   const nextFileId = useRef(0);
   const titleId = useId();
-
-  useEffect(() => () => {
-    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-  }, []);
 
   useEffect(() => {
     if (txStatus?.message) {
@@ -135,8 +132,7 @@ export function MilestoneSubmitModal({
     const entries: AttachedFile[] = accepted.map((file) => {
       let objectUrl: string | undefined;
       if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-        objectUrl = URL.createObjectURL(file);
-        objectUrlsRef.current.add(objectUrl);
+        objectUrl = managedUrls.create(file);
       }
       return {
         id: `attachment-${++nextFileId.current}`,
@@ -181,8 +177,7 @@ export function MilestoneSubmitModal({
   const removeFile = (id: string) => {
     const target = files.find((file) => file.id === id);
     if (target?.objectUrl) {
-      URL.revokeObjectURL(target.objectUrl);
-      objectUrlsRef.current.delete(target.objectUrl);
+      managedUrls.release(target.objectUrl);
     }
     setFiles((previous) => previous.filter((file) => file.id !== id));
   };
@@ -295,8 +290,7 @@ export function MilestoneSubmitModal({
       setNotes('');
       setPrLinks([]);
       setVerifications({});
-      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-      objectUrlsRef.current.clear();
+      managedUrls.releaseAll();
       setFiles([]);
       setTxStatus(null);
       onClose();

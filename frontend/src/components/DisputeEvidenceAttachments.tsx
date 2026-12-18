@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { downloadBlob } from '@/lib/share-card';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { useManagedObjectUrls } from '@/hooks/useManagedObjectUrls';
 import { AnnotatedEvidence, EvidenceAnnotationCanvas } from './EvidenceAnnotationCanvas';
 
 export const MAX_EVIDENCE_FILES = 5;
@@ -33,6 +34,7 @@ export function DisputeEvidenceAttachments({ onChange }: DisputeEvidenceAttachme
   const inputRef = useRef<HTMLInputElement>(null);
   const itemsRef = useRef<PreparedEvidence[]>([]);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const managedUrls = useManagedObjectUrls();
   const [items, setItems] = useState<PreparedEvidence[]>([]);
   const [editing, setEditing] = useState<{ file: File; url: string } | null>(null);
 
@@ -47,18 +49,10 @@ export function DisputeEvidenceAttachments({ onChange }: DisputeEvidenceAttachme
 
   const closeEditor = useCallback(() => {
     setEditing((current) => {
-      if (current) URL.revokeObjectURL(current.url);
+      if (current) managedUrls.release(current.url);
       return null;
     });
-  }, []);
-
-  // Release every object URL when the component goes away.
-  useEffect(
-    () => () => {
-      itemsRef.current.forEach((i) => URL.revokeObjectURL(i.previewUrl));
-    },
-    []
-  );
+  }, [managedUrls]);
 
   useFocusTrap(dialogRef, {
     isOpen: Boolean(editing),
@@ -81,7 +75,7 @@ export function DisputeEvidenceAttachments({ onChange }: DisputeEvidenceAttachme
       toast.error(`That image is larger than ${MAX_EVIDENCE_SOURCE_BYTES / 1024 / 1024} MB.`);
       return;
     }
-    setEditing({ file, url: URL.createObjectURL(file) });
+    setEditing({ file, url: managedUrls.create(file) });
   };
 
   const handleExport = ({ blob, filename }: AnnotatedEvidence) => {
@@ -89,7 +83,7 @@ export function DisputeEvidenceAttachments({ onChange }: DisputeEvidenceAttachme
       id: `${Date.now()}-${itemsRef.current.length}`,
       filename,
       blob,
-      previewUrl: URL.createObjectURL(blob),
+      previewUrl: managedUrls.create(blob),
     };
     update([...itemsRef.current, item]);
     closeEditor();
@@ -98,7 +92,7 @@ export function DisputeEvidenceAttachments({ onChange }: DisputeEvidenceAttachme
 
   const remove = (id: string) => {
     const target = itemsRef.current.find((i) => i.id === id);
-    if (target) URL.revokeObjectURL(target.previewUrl);
+    if (target) managedUrls.release(target.previewUrl);
     update(itemsRef.current.filter((i) => i.id !== id));
   };
 

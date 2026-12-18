@@ -1,4 +1,5 @@
 import { Milestone, Project } from '@/types';
+import { revokeObjectUrlLater } from '@/lib/object-url';
 
 export interface CalendarEventInput {
   id: string;
@@ -155,5 +156,5 @@ export function downloadIcsFile(events: CalendarEventInput[], filename: string):
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  revokeObjectUrlLater(url);
 }

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import type { DaoProposalInput } from '@/types';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useRovingTabIndex } from '@/hooks/useRovingTabIndex';
+import { revokeObjectUrlLater } from '@/lib/object-url';
 import {
   buildDaoCalldataJson,
   buildDaoInvocation,
@@ -109,7 +110,7 @@ function DaoProposalDialog({ onClose, defaults }: Omit<DaoProposalGeneratorModal
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+    revokeObjectUrlLater(url);
   };
 
   const fieldError = (key: keyof typeof errors) =>

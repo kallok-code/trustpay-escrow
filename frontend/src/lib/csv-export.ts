@@ -1,4 +1,5 @@
 import type { Project } from '@/types';
+import { revokeObjectUrlLater } from '@/lib/object-url';
 
 /** Fallback USD rates when a historical quote is unavailable (#161). */
 const FALLBACK_USD_RATES: Record<string, number> = {
@@ -60,7 +61,7 @@ export function downloadCsv(filename: string, csv: string): void {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  revokeObjectUrlLater(url);
 }
 
 export function fallbackUsdRate(token?: string): number {

@@ -1,4 +1,5 @@
 import { Project } from '@/types';
+import { revokeObjectUrlLater } from '@/lib/object-url';
 
 /** Estimated USD conversion rates for supported tokens (for AP reporting). */
 const TOKEN_USD_RATES: Record<string, number> = {
@@ -201,7 +202,7 @@ function downloadBlob(filename: string, content: string, mime: string) {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  revokeObjectUrlLater(url);
 }
 
 export function exportPayableRowsCsv(rows: PayableRow[], totals: PayableTotals, filename = 'accounts-payable.csv') {

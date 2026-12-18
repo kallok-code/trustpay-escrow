@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 import { getStellarExplorerUrl } from '@/lib/soroban';
+import { revokeObjectUrlLater } from '@/lib/object-url';
 
 export interface SettlementReceiptData {
   projectTitle: string;
@@ -188,7 +189,7 @@ export async function downloadReceiptPdf(data: SettlementReceiptData): Promise<v
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  revokeObjectUrlLater(url);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -528,7 +529,7 @@ export function downloadCertificateSvg(data: MilestoneCertificateData): string {
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  revokeObjectUrlLater(url);
   return svg;
 }
 
@@ -543,5 +544,5 @@ export async function downloadCertificatePdf(data: MilestoneCertificateData): Pr
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  revokeObjectUrlLater(url);
 }
