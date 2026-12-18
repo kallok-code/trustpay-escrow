@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/lib/api-base';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { SupportedWalletId } from '@/lib/wallet-adapters';
@@ -219,7 +220,7 @@ export const useWalletStore = create<WalletState>()(
         set((state) => ({ pendingMultisig: state.pendingMultisig.filter((r) => r.id !== id) })),
       disconnect: () => {
         try {
-          const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+          const apiUrl = getApiBaseUrl();
           fetch(`${apiUrl}/api/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
         } catch {
           // ignore network error on logout

@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api-base';
 
 import React, { useState, useEffect, useRef } from 'react';
 import NumberRoll from './NumberRoll';
@@ -72,7 +73,7 @@ export function FreelancerDashboard() {
         callerAddress: address,
         projectIdOnChain: disputeTarget.project_id_onchain as number | string | bigint,
       });
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await authFetch(`${apiUrl}/api/projects/${disputeTarget.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -307,7 +308,7 @@ export function FreelancerDashboard() {
     const requestId = ++projectRequest.current;
     setLoading(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await fetch(`${apiUrl}/api/projects?page=${pageToFetch}&limit=${size}`);
       if (res.ok) {
         const data = await res.json();
@@ -365,7 +366,7 @@ export function FreelancerDashboard() {
   const fetchMyProposals = async () => {
     if (!address) return;
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await fetch(`${apiUrl}/api/proposals/freelancer/${address}`);
       if (res.ok) {
         const data = await res.json();
@@ -403,7 +404,7 @@ export function FreelancerDashboard() {
 
     setCounterOfferSubmitting(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(
         `${apiUrl}/api/proposals/${reCounterTarget.id}/counter-offer`,
         {
@@ -439,7 +440,7 @@ export function FreelancerDashboard() {
 
     setCounterOfferSubmitting(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(`${apiUrl}/api/proposals/${prop.id}/counter-offer`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -495,7 +496,7 @@ export function FreelancerDashboard() {
     setIsSubmittingProposal(true);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(`${apiUrl}/api/proposals`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

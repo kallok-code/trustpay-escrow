@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api-base';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -51,7 +52,7 @@ export default function CreateRetainerPage() {
 
     setIsSubmitting(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(`${apiUrl}/api/projects`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

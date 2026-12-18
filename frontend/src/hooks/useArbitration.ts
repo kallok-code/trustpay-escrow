@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api-base';
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -41,7 +42,7 @@ export function useArbitration() {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(`${apiUrl}/api/projects?limit=100`);
       const data = await res.json();
       const all: Project[] = Array.isArray(data?.projects) ? data.projects : [];

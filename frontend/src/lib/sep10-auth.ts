@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/lib/api-base';
 /**
  * SEP-0010 (Stellar Web Authentication) client.
  *
@@ -33,7 +34,7 @@ export interface Sep10VerifyResult {
 export type ChallengeSigner = (challengeXdr: string, networkPassphrase: string) => Promise<string>;
 
 export function getApiUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+  return getApiBaseUrl();
 }
 
 export function resolveNetworkPassphrase(challenge: Pick<Sep10Challenge, 'network' | 'networkPassphrase'>): string {

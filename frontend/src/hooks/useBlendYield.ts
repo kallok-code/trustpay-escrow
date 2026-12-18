@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/lib/api-base';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { BlendPoolAsset, BlendPoolRate } from '@/types';
 import {
@@ -18,7 +19,7 @@ export interface UseBlendYieldOptions {
 
 const oracleUrl = () =>
   process.env.NEXT_PUBLIC_BLEND_ORACLE_URL ||
-  `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/blend/pools`;
+  `${getApiBaseUrl()}/api/blend/pools`;
 
 /** Polls Blend pool rates and derives compound-interest projections (#118). */
 export function useBlendYield({ asset, principal, days, pollIntervalMs = 60_000 }: UseBlendYieldOptions) {

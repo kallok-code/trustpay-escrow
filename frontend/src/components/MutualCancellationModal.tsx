@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api-base';
 
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -171,7 +172,7 @@ export function MutualCancellationModal({ isOpen, onClose, project, onUpdated }:
         message: 'Mutual cancellation executed — escrow split disbursed.',
       }));
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await authFetch(`${apiUrl}/api/projects/${project.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },

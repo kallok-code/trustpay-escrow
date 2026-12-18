@@ -1,3 +1,4 @@
+import { buildApiUrl, getApiBaseUrl } from '@/lib/api-base';
 import { useWalletStore } from '@/store/walletStore';
 import { refreshSessionToken } from '@/lib/sep10-auth';
 
@@ -35,6 +36,71 @@ export async function authFetch(url: string, options: RequestInit = {}): Promise
   return send();
 }
 
+export {
+  getApiBaseUrl,
+  buildApiUrl,
+  stripTrailingSlashes,
+  DEFAULT_API_BASE_URL,
+} from '@/lib/api-base';
+
+interface ApiRequestError extends Error {
+  status?: number;
+  details?: unknown;
+}
+
+function toApiError(status: number, statusText: string, payload: unknown): ApiRequestError {
+  const record = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : null;
+  const message =
+    (record && typeof record.error === 'string' && record.error) ||
+    (record && typeof record.message === 'string' && record.message) ||
+    `Request failed with status ${status}${statusText ? ` (${statusText})` : ''}`;
+  const error = new Error(message) as ApiRequestError;
+  error.status = status;
+  if (record && record.details !== undefined) error.details = record.details;
+  return error;
+}
+
+async function readJsonPayload(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+async function apiRequest<T>(
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: unknown,
+  options: RequestInit = {},
+): Promise<T> {
+  const url = /^https?:\/\//i.test(path) ? path : buildApiUrl(path);
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...((options.headers as Record<string, string>) ?? {}),
+  };
+  const init: RequestInit = { ...options, method, headers };
+  if (body !== undefined) {
+    headers['Content-Type'] = headers['Content-Type'] ?? 'application/json';
+    init.body = typeof body === 'string' ? body : JSON.stringify(body);
+  }
+
+  const response = await authFetch(url, init);
+  const payload = await readJsonPayload(response);
+  if (!response.ok) {
+    throw toApiError(response.status, response.statusText, payload);
+  }
+  return payload as T;
+}
+
+/** Authenticated JSON helpers resolved against the canonical API base URL. */
+export const apiGet = <T>(path: string, options?: RequestInit) => apiRequest<T>('GET', path, undefined, options);
+export const apiPost = <T>(path: string, body?: unknown, options?: RequestInit) => apiRequest<T>('POST', path, body, options);
+export const apiPatch = <T>(path: string, body?: unknown, options?: RequestInit) => apiRequest<T>('PATCH', path, body, options);
+export const apiDelete = <T>(path: string, body?: unknown, options?: RequestInit) => apiRequest<T>('DELETE', path, body, options);
+
 export interface ProjectAuditEventRecord {
   id: string;
   type: string;
@@ -56,7 +122,7 @@ function readString(value: unknown, fallback = ''): string {
 }
 
 export async function fetchProjectAuditEvents(projectId: string): Promise<ProjectAuditEventRecord[]> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+  const apiUrl = getApiBaseUrl();
   try {
     const response = await authFetch(`${apiUrl}/api/projects/${encodeURIComponent(projectId)}/audit`);
     if (!response.ok) return [];
@@ -301,7 +367,7 @@ export async function fetchReputationProfile(
   address: string,
   isTestnet: boolean = true
 ): Promise<ReputationStats> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+  const apiUrl = getApiBaseUrl();
   try {
     const response = await authFetch(`${apiUrl}/api/users/${encodeURIComponent(address)}/reputation`);
     if (response.ok) {

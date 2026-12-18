@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api-base';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import NumberRoll from './NumberRoll';
@@ -291,7 +292,7 @@ export function ClientDashboard({ defaultTab = 'projects' }: ClientDashboardProp
     }
     const { type, project: target } = confirmAction;
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       if (type === 'dispute') {
         await raiseDisputeOnChain({
           callerAddress: address,
@@ -442,7 +443,7 @@ export function ClientDashboard({ defaultTab = 'projects' }: ClientDashboardProp
     const requestId = ++projectRequest.current;
     setLoading(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const clientParam = activeWalletAddress ? `&client_address=${encodeURIComponent(activeWalletAddress)}` : '';
       const res = await authFetch(`${apiUrl}/api/projects?page=${pageToFetch}&limit=${size}${clientParam}`);
       if (res.ok) {
@@ -658,7 +659,7 @@ export function ClientDashboard({ defaultTab = 'projects' }: ClientDashboardProp
     }
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(`${apiUrl}/api/proposals/${proposalId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -726,7 +727,7 @@ export function ClientDashboard({ defaultTab = 'projects' }: ClientDashboardProp
   // Deny proposal/application
   const handleDenyProposal = async (proposalId: string) => {
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(`${apiUrl}/api/proposals/${proposalId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -770,7 +771,7 @@ export function ClientDashboard({ defaultTab = 'projects' }: ClientDashboardProp
 
     setCounterOfferSubmitting(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(`${apiUrl}/api/proposals/${counterOfferTarget.id}/counter-offer`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -821,7 +822,7 @@ export function ClientDashboard({ defaultTab = 'projects' }: ClientDashboardProp
 
     setCounterOfferSubmitting(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(`${apiUrl}/api/proposals/${applicant.id}/counter-offer`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -917,7 +918,7 @@ export function ClientDashboard({ defaultTab = 'projects' }: ClientDashboardProp
 
     setIsSubmitting(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const clientAddr = address;
 
       let onChainProjectId: number | undefined;

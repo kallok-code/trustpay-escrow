@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api-base';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -272,7 +273,7 @@ export function MilestoneSubmitModal({
       ];
       const deliverableNotes = `${notes.trim()}\n\n### Links & Attachments\n${attachments.length > 0 ? attachments.join('\n') : '_None provided_'}`;
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const response = await authFetch(`${apiUrl}/api/milestones/${encodeURIComponent(milestone.id)}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },

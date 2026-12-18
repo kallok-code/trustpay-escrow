@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/lib/api-base';
 import * as Y from 'yjs';
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
@@ -27,7 +28,7 @@ export interface CollaborativeScopeProviderOptions {
 }
 
 function defaultWebSocketBase(): string {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+  const apiUrl = getApiBaseUrl();
   return apiUrl.replace(/^http/, 'ws');
 }
 

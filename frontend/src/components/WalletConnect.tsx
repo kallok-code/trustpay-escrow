@@ -1,4 +1,5 @@
 "use client";
+import { getApiBaseUrl } from '@/lib/api-base';
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { isConnected, requestAccess, getNetworkDetails, setAllowed, signTransaction } from "@stellar/freighter-api";
@@ -101,7 +102,7 @@ export default function WalletConnect() {
     }
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       toast.info('Requesting SEP-0010 authentication challenge...');
 
       // 1. Fetch challenge XDR from backend
@@ -197,7 +198,7 @@ export default function WalletConnect() {
 
     setIsConnecting(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const apiRes = await fetch(`${apiUrl}/api/auth/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

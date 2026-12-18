@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api-base';
 
 import React, { useState, useEffect, useId, useRef } from 'react';
 import { toast } from 'sonner';
@@ -50,7 +51,7 @@ export function ProjectChatModal({
   const fetchMessages = async () => {
     if (!projectId) return;
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(`${apiUrl}/api/projects/${projectId}/messages`);
       if (res.ok) {
         const data = await res.json();
@@ -73,7 +74,7 @@ export function ProjectChatModal({
     // Subscribe to real-time SSE stream for project messages and on-chain ledger events
     let eventSource: EventSource | null = null;
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const token = useWalletStore.getState().token;
       const queryToken = token ? `?token=${encodeURIComponent(token)}` : '';
       const streamUrl = `${apiUrl}/api/projects/${projectId}/messages/stream${queryToken}`;
@@ -141,7 +142,7 @@ export function ProjectChatModal({
     setNewContent('');
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(`${apiUrl}/api/projects/${projectId}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

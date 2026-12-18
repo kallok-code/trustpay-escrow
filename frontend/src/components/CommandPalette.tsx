@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api-base';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -88,7 +89,7 @@ export function CommandPalette() {
 
     (async () => {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+        const apiUrl = getApiBaseUrl();
         const res = await authFetch(`${apiUrl}/api/projects?page=1&limit=100`);
         if (!res.ok) throw new Error('Failed to load projects');
         const data = await res.json();

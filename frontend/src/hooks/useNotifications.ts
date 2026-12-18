@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/lib/api-base';
 import { celebrateEscrow } from '@/lib/confetti';
 import { authFetch } from '@/lib/api';
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -11,7 +12,7 @@ import {
 } from '@/types/notification';
 import { toast } from 'sonner';
 
-const getApiUrl = () => process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+const getApiUrl = () => getApiBaseUrl();
 
 export function useNotifications() {
   const { address, token } = useWalletStore();

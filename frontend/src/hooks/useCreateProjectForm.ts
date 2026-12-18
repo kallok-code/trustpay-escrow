@@ -15,6 +15,8 @@ import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 
 import { SUPPORTED_TOKENS } from '@/config/tokens';
 import { HORIZON_URL } from '@/lib/soroban';
+import { getApiBaseUrl } from '@/lib/api-base';
+import { authFetch } from '@/lib/api';
 
 export const DRAFT_STORAGE_KEY = 'trustpay_project_draft';
 
@@ -453,7 +455,7 @@ export function useCreateProjectForm() {
     if (!isOnline) {
       try {
         await queueSubmission({
-          url: 'http://localhost:3001/api/projects',
+          url: `${getApiBaseUrl()}/api/projects`,
           method: 'POST',
           body: formData,
           description: `Create project draft: ${formData.title}`,
@@ -474,7 +476,7 @@ export function useCreateProjectForm() {
     }
 
     try {
-      const res = await fetch('http://localhost:3001/api/projects', {
+      const res = await authFetch(`${getApiBaseUrl()}/api/projects`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),

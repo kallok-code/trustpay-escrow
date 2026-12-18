@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/lib/api-base';
 import { useState, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { milestoneArraySchema, MilestoneFormData } from '@/lib/validators';
@@ -6,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { authFetch } from '@/lib/api';
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 
-const getApiUrl = () => process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+const getApiUrl = () => getApiBaseUrl();
 
 export async function submitMilestones(
   projectId: string,

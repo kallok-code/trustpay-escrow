@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api-base';
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
@@ -67,7 +68,7 @@ export function BatchMilestoneApprovalDashboard({
       }
 
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+        const apiUrl = getApiBaseUrl();
         const response = await authFetch(`${apiUrl}/api/projects/pending-milestones`, {
           method: 'GET',
         });
@@ -195,7 +196,7 @@ export function BatchMilestoneApprovalDashboard({
 
     setSubmitting(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
 
       // Submit batch approvals
       if (approvalsToSubmit.length > 0) {

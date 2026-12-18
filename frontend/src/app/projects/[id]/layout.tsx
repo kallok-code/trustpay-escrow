@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/lib/api-base';
 import type { Metadata, ResolvingMetadata } from 'next';
 import React from 'react';
 
@@ -12,7 +13,7 @@ export async function fetchProjectMetadata(id: string) {
   }
 
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    const apiUrl = getApiBaseUrl();
     const res = await fetch(`${apiUrl}/api/projects/${id}`, {
       next: { revalidate: 60 },
     });

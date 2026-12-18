@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api-base';
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -21,7 +22,7 @@ export default function CreateMilestonesPage() {
   useEffect(() => {
     async function fetchProjectMeta() {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+        const apiUrl = getApiBaseUrl();
         const res = await authFetch(`${apiUrl}/api/projects/${projectId}`);
         if (res.ok) {
           const data = await res.json();

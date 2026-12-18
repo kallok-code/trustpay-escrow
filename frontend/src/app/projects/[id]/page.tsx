@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api-base';
 
 import { celebrateEscrow } from '@/lib/confetti';
 import { announcePolite } from '@/components/a11y/LiveAnnouncer';
@@ -199,7 +200,7 @@ export default function ProjectDetailsPage() {
 
   const fetchProject = async () => {
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await authFetch(`${apiUrl}/api/projects/${projectId}`);
       const data = await res.json();
 
@@ -351,7 +352,7 @@ export default function ProjectDetailsPage() {
     setProject((prev) => (prev ? { ...prev, milestones: reordered } : prev));
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await Promise.all(
         reordered.map((m, i) =>
           authFetch(`${apiUrl}/api/milestones/${m.id}`, {
@@ -418,7 +419,7 @@ export default function ProjectDetailsPage() {
       setTxState((prev) => ({ ...prev, stage: 'success', txHash: res.txHash, message: `Escrow project #${onChainId} created on Stellar!` }));
 
       // Update backend metadata
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await authFetch(`${apiUrl}/api/projects/${projectId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -482,7 +483,7 @@ export default function ProjectDetailsPage() {
       }));
 
       // Update backend milestone status
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await authFetch(`${apiUrl}/api/milestones/${activeDeliverableModal.id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -541,7 +542,7 @@ export default function ProjectDetailsPage() {
       }));
 
       // Update backend milestone status
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await authFetch(`${apiUrl}/api/milestones/${activeRevisionModal.id}/request-revision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -636,7 +637,7 @@ export default function ProjectDetailsPage() {
       }));
 
       // Update backend milestone status
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await authFetch(`${apiUrl}/api/milestones/${activeApproveModal.id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -690,7 +691,7 @@ export default function ProjectDetailsPage() {
       }));
 
       // Update backend milestone status
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await authFetch(`${apiUrl}/api/milestones/${milestone.id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -740,7 +741,7 @@ export default function ProjectDetailsPage() {
       }));
 
       // Update backend project status
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await authFetch(`${apiUrl}/api/projects/${projectId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -801,7 +802,7 @@ export default function ProjectDetailsPage() {
       }));
 
       // Update backend project status
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await authFetch(`${apiUrl}/api/projects/${projectId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -861,7 +862,7 @@ export default function ProjectDetailsPage() {
         message: 'Dispute settlement signed via mobile wallet and broadcast on Stellar!',
       }));
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await authFetch(`${apiUrl}/api/projects/${projectId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -910,7 +911,7 @@ export default function ProjectDetailsPage() {
         message: '14-Day inactivity refund executed successfully on Stellar!',
       }));
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       await authFetch(`${apiUrl}/api/projects/${projectId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -1959,7 +1960,7 @@ export default function ProjectDetailsPage() {
         revieweeRole={reviewContext?.revieweeRole || 'freelancer'}
         reviewerRole={reviewContext?.reviewerRole || 'client'}
         onSubmit={async (review) => {
-          const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+          const apiUrl = getApiBaseUrl();
           const res = await authFetch(`${apiUrl}/api/projects/${projectId}/reviews`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
