@@ -11,6 +11,7 @@ interface Config {
   nodeEnv: string;
   supabaseUrl: string;
   supabaseServiceKey: string;
+  supabaseRequestTimeoutMs: number;
   databaseUrl: string;
   directUrl: string;
   redisUrl: string;
@@ -30,11 +31,17 @@ interface Config {
   telegramBotToken: string;
 }
 
+function parsePositiveInt(value: string | undefined, fallback: number): number {
+  const parsed = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 export const env: Config = {
   port: parseInt(process.env.PORT || '3001', 10),
   nodeEnv: process.env.NODE_ENV || 'development',
   supabaseUrl: process.env.SUPABASE_URL || 'https://placeholder.supabase.co',
   supabaseServiceKey: process.env.SUPABASE_SERVICE_KEY || 'placeholder_service_key',
+  supabaseRequestTimeoutMs: parsePositiveInt(process.env.SUPABASE_REQUEST_TIMEOUT_MS, 15000),
   databaseUrl: process.env.DATABASE_URL || '',
   directUrl: process.env.DIRECT_URL || process.env.DATABASE_URL || '',
   redisUrl: process.env.REDIS_URL || '',

@@ -2,7 +2,7 @@
   "name": "trustpay-escrow-backend",
   "version": "1.0.0",
   "description": "Express backend for TrustPay Escrow",
-  "main": "server.js",
+  "main": "dist/server.js",
   "type": "module",
   "scripts": {
     "start": "node dist/server.js",
