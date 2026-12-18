@@ -11,6 +11,7 @@ import {
 } from '../../shared/utils/validators.js';
 import { buildProjectLink, createNotification } from '../notifications/notification.service.js';
 import { AuthenticatedRequest } from '../../shared/middleware/auth.js';
+import { recordAuditEvent } from '../../services/auditLog.service.js';
 import {
   auditDenied,
   getProjectParticipants,
@@ -193,6 +194,20 @@ export const createMilestone = async (req: AuthenticatedRequest, res: Response):
     if (error) {
       return sendServerError(res, 'Failed to create milestones', error, error);
     }
+
+    await recordAuditEvent({
+      projectId: String(projectId),
+      actorAddress: actor,
+      action: 'milestone.created',
+      metadata: {
+        count: milestonesToInsert.length,
+        milestones: milestonesToInsert.map((m) => ({
+          milestone_index: m.milestone_index,
+          title: m.title,
+          amount: m.amount,
+        })),
+      },
+    });
 
     return res.status(201).json({ message: 'Milestones created successfully', milestones: data });
   } catch (err: any) {
@@ -385,6 +400,21 @@ export const updateMilestoneStatus = async (req: AuthenticatedRequest, res: Resp
       }
     })();
 
+    await recordAuditEvent({
+      projectId: updated.project_id || participants.project.id,
+      actorAddress: actor,
+      action: `milestone.${status}`,
+      metadata: {
+        milestone_id: id,
+        milestone_index: updated.milestone_index ?? milestone.milestone_index,
+        previous_status: currentStatus,
+        status,
+        deliverable_hash: deliverable_hash ?? null,
+        deliverable_url: deliverable_url ?? null,
+        revision_note: revision_note ?? null,
+      },
+    });
+
     return res.json({ message: `Milestone ${id} status updated to ${status}`, milestone: milestoneWithProject });
   } catch (err: any) {
     logger.error('Unexpected error updating milestone status:', err);
@@ -472,6 +502,18 @@ export const requestRevision = async (req: AuthenticatedRequest, res: Response):
         link: buildProjectLink(milestone.project_id),
       }).catch((notifyErr) => logger.error('Error sending revision notification:', notifyErr));
     }
+
+    await recordAuditEvent({
+      projectId: milestone.project_id,
+      actorAddress: actor,
+      action: 'milestone.revision_requested',
+      metadata: {
+        milestone_id: id,
+        milestone_index: milestone.milestone_index,
+        revisions_remaining: newRemaining,
+        revision_note,
+      },
+    });
 
     return res.json({
       message: 'Revision requested successfully',

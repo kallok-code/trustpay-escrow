@@ -5,7 +5,7 @@ import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 
-import { logger, stream } from './shared/utils/logger.js';
+import { logger, stream, redactString } from './shared/utils/logger.js';
 import { correlationMiddleware, getRequestId } from './shared/middleware/correlation.js';
 import { AppError } from './shared/utils/errors.js';
 import analyticsRouter from './modules/analytics/analytics.routes.js';
@@ -19,6 +19,10 @@ import messageRouter from './modules/messages/message.router.js';
 import disputesRouter from './modules/disputes/dispute.routes.js';
 import blendRouter from './modules/blend/blend.routes.js';
 import { redisCache } from './config/redis.js';
+
+morgan.token('redacted-url', (req: any) => redactString(req.originalUrl || req.url || ''));
+const MORGAN_REDACTED_COMBINED =
+  ':remote-addr - :remote-user [:date[clf]] ":method :redacted-url HTTP/:http-version" :status :res[content-length] ":referrer" ":user-agent" :response-time ms';
 
 export const app = express();
 app.set('trust proxy', 1);

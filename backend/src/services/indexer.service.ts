@@ -9,6 +9,7 @@ import { createNotification } from '../modules/notifications/notification.servic
 import { resolveDisputesFromChain } from '../modules/disputes/dispute.service.js';
 import { upsertUserIdByAddress } from '../modules/projects/project.controller.js';
 import { realtimeService } from './realtime.service.js';
+import { recordAuditEvent } from './auditLog.service.js';
 import {
   distributedLock,
   DistributedLockManager,
@@ -92,6 +93,28 @@ async function findProjectByOnchainId(projectIdOnChain: number, contractId: stri
   return unwrap(scoped);
 }
 
+/** Mirrors an indexed on-chain event into the project's hash-chained audit log (best-effort). */
+async function recordOnchainAudit(
+  projectId: string,
+  event: ParsedEvent,
+  extra: Record<string, unknown> = {}
+): Promise<void> {
+  await recordAuditEvent({
+    projectId,
+    actorAddress: 'soroban-indexer',
+    action: `onchain.${event.topicString}`,
+    metadata: {
+      topic: event.topicString,
+      contract_id: event.contractId,
+      event_id: event.id,
+      data: event.data,
+      ...extra,
+    },
+    txHash: event.txHash ?? null,
+    ledger: event.ledger,
+  });
+}
+
 function broadcastOnchainEvent(projectId: string, event: ParsedEvent, payload: Record<string, unknown>): void {
   try {
     realtimeService.broadcastToProject(projectId, 'onchain_event', {
@@ -112,6 +135,7 @@ async function applyProjectStatus(event: ParsedEvent, status: string): Promise<a
 
   unwrap(await supabase.from('projects').update({ status }).eq('id', project.id));
   await invalidateCache(['cache:/api/projects*']);
+  await recordOnchainAudit(project.id, event, { status });
   broadcastOnchainEvent(project.id, event, { status });
   return project;
 }
@@ -357,6 +381,12 @@ export async function syncEventToDatabase(event: ParsedEvent): Promise<boolean> 
         // Cache invalidation & notification
         await invalidateCache(['cache:/api/projects*']);
 
+        await recordOnchainAudit(project.id, event, {
+          milestoneIndex,
+          status: 'approved',
+          allApproved: !!allApproved,
+        });
+
         // Real-time broadcast to project SSE stream
         broadcastOnchainEvent(project.id, event, {
           milestoneIndex,
@@ -413,6 +443,13 @@ export async function syncEventToDatabase(event: ParsedEvent): Promise<boolean> 
 
         await invalidateCache(['cache:/api/projects*']);
 
+        await recordOnchainAudit(project.id, event, {
+          milestoneIndex,
+          status: 'submitted',
+          submittedAt: submittedAtDate.toISOString(),
+          autoReleaseAt: autoReleaseDate.toISOString(),
+        });
+
         broadcastOnchainEvent(project.id, event, {
           milestoneIndex,
           status: 'submitted',
@@ -449,6 +486,12 @@ export async function syncEventToDatabase(event: ParsedEvent): Promise<boolean> 
 
         await invalidateCache(['cache:/api/projects*']);
 
+        await recordOnchainAudit(project.id, event, {
+          milestoneIndex,
+          status: 'in_revision',
+          revisionsRemaining,
+        });
+
         broadcastOnchainEvent(project.id, event, {
           milestoneIndex,
           status: 'in_revision',
@@ -482,6 +525,11 @@ export async function syncEventToDatabase(event: ParsedEvent): Promise<boolean> 
           );
           if (linked) {
             await invalidateCache(['cache:/api/projects*']);
+            await recordOnchainAudit(match.id, event, {
+              projectIdOnChain,
+              clientAddress: String(clientAddress),
+              status: 'in_progress',
+            });
             broadcastOnchainEvent(match.id, event, { projectIdOnChain, status: 'in_progress' });
           }
         }
@@ -518,6 +566,7 @@ export async function syncEventToDatabase(event: ParsedEvent): Promise<boolean> 
             .eq('id', project.id)
         );
         await invalidateCache(['cache:/api/projects*']);
+        await recordOnchainAudit(project.id, event, { freelancerAddress, status: 'in_progress' });
         broadcastOnchainEvent(project.id, event, { freelancerAddress, status: 'in_progress' });
       }
       return true;
@@ -576,6 +625,11 @@ export async function syncEventToDatabase(event: ParsedEvent): Promise<boolean> 
         }
 
         await invalidateCache(['cache:/api/projects*']);
+        await recordOnchainAudit(project.id, event, {
+          yieldAccrued: fromStroops(amount),
+          yieldEarnedClient,
+          yieldEarnedPlatform,
+        });
         broadcastOnchainEvent(project.id, event, {
           yieldAccrued: fromStroops(amount),
           yieldEarnedClient,

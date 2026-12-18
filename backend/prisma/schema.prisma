@@ -70,6 +70,7 @@ model Project {
   notifications Notification[]
   messages      Message[]
   reviews       Review[]
+  auditLogs     AuditLog[]
 
   @@unique([contractId, projectIdOnchain], map: "uq_projects_contract_onchain_id")
   @@map("projects")
@@ -298,4 +299,27 @@ model Review {
   @@unique([projectId, reviewerAddress], map: "uq_reviews_project_reviewer")
   @@index([revieweeAddress], map: "idx_reviews_reviewee")
   @@map("reviews")
+}
+
+// ==============================================================================
+// 12. Audit Log Model (append-only SHA-256 hash-chained project trail #479)
+// ==============================================================================
+model AuditLog {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId    String   @map("project_id") @db.Uuid
+  sequence     Int
+  actorAddress String   @map("actor_address")
+  action       String
+  metadataJson String?  @map("metadata_json")
+  txHash       String?  @map("tx_hash")
+  ledger       BigInt?  @map("ledger")
+  prevHash     String   @map("prev_hash")
+  entryHash    String   @map("entry_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, sequence], map: "uq_audit_log_project_sequence")
+  @@index([projectId, createdAt(sort: Asc)], map: "idx_audit_log_project_created")
+  @@map("audit_log")
 }

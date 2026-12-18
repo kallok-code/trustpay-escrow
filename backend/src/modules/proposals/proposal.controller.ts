@@ -12,6 +12,7 @@ import {
 import { buildProjectLink, createNotification } from '../notifications/notification.service.js';
 import { AuthenticatedRequest } from '../../shared/middleware/auth.js';
 import { auditDenied, sameAddress } from '../../shared/utils/projectAccess.js';
+import { recordAuditEvent } from '../../services/auditLog.service.js';
 
 export const createProposal = async (req: Request, res: Response): Promise<any> => {
   try {
@@ -57,6 +58,18 @@ export const createProposal = async (req: Request, res: Response): Promise<any> 
     }
 
     logger.info(`Proposal ${proposal.id} created successfully for project ${project_id}`);
+
+    await recordAuditEvent({
+      projectId: project_id,
+      actorAddress: freelancer_address,
+      action: 'proposal.created',
+      metadata: {
+        proposal_id: proposal.id,
+        freelancer_address,
+        cover_note,
+        portfolio_url: proposal.portfolio_url ?? null,
+      },
+    });
 
     (async () => {
       try {
@@ -218,6 +231,20 @@ export const updateProposalStatus = async (req: Request, res: Response): Promise
     }
 
     logger.info(`Proposal ${id} status updated to ${status}`);
+
+    if (updated?.project_id) {
+      await recordAuditEvent({
+        projectId: updated.project_id,
+        actorAddress: (req as AuthenticatedRequest).user?.stellar_address || 'system',
+        action: `proposal.${status}`,
+        metadata: {
+          proposal_id: updated.id ?? id,
+          freelancer_address: updated.freelancer_address ?? null,
+          status,
+          project_id_onchain: project_id_onchain ?? null,
+        },
+      });
+    }
 
     if (updated?.freelancer_address && updated?.project_id) {
       (async () => {
@@ -462,6 +489,19 @@ export const counterOfferProposal = async (req: AuthenticatedRequest, res: Respo
         }).catch((notifyErr) => logger.error('Counter-offer notification failed:', notifyErr));
       }
 
+      await recordAuditEvent({
+        projectId: proposal.project_id,
+        actorAddress: actor,
+        action: 'proposal.counter_offer.sent',
+        metadata: {
+          proposal_id: proposal.id,
+          proposed_by: actorRole,
+          total: counterOffer.total,
+          milestones: counterOffer.milestones,
+          note: counterOffer.note ?? null,
+        },
+      });
+
       return res.json({ proposal: updated, message: 'Counter-offer sent' });
     }
 
@@ -585,6 +625,18 @@ export const counterOfferProposal = async (req: AuthenticatedRequest, res: Respo
         }).catch((notifyErr) => logger.error('Counter-offer acceptance notification failed:', notifyErr));
       }
 
+      await recordAuditEvent({
+        projectId: proposal.project_id,
+        actorAddress: actor,
+        action: 'proposal.counter_offer.accepted',
+        metadata: {
+          proposal_id: proposal.id,
+          total: existingCounterOffer.total,
+          milestones: existingCounterOffer.milestones,
+          accepted_by: actor,
+        },
+      });
+
       return res.json({ proposal: updated, message: 'Counter-offer accepted' });
     }
 
@@ -616,6 +668,16 @@ export const counterOfferProposal = async (req: AuthenticatedRequest, res: Respo
         link: buildProjectLink(proposal.project_id),
       }).catch((notifyErr) => logger.error('Counter-offer decline notification failed:', notifyErr));
     }
+
+    await recordAuditEvent({
+      projectId: proposal.project_id,
+      actorAddress: actor,
+      action: 'proposal.counter_offer.declined',
+      metadata: {
+        proposal_id: proposal.id,
+        declined_by: actor,
+      },
+    });
 
     return res.json({ proposal: updated, message: 'Counter-offer declined' });
   } catch (err: any) {

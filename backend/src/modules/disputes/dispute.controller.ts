@@ -13,6 +13,7 @@ import {
 } from '../../shared/utils/projectAccess.js';
 import { createDisputeSchema, disputeEvidenceSchema, resolveDisputeSchema } from '../../shared/utils/validators.js';
 import { notifyDisputeParties } from './dispute.service.js';
+import { recordAuditEvent } from '../../services/auditLog.service.js';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -136,6 +137,17 @@ export const createDispute = async (req: AuthenticatedRequest, res: Response): P
       title: 'Dispute Opened ⚖️',
       message: `A dispute was opened on '${participants.project.title}': ${reason.slice(0, 200)}`,
       sender: actor,
+    });
+
+    await recordAuditEvent({
+      projectId: project_id,
+      actorAddress: actor,
+      action: 'dispute.opened',
+      metadata: {
+        dispute_id: dispute.id,
+        milestone_id: dispute.milestone_id ?? null,
+        reason,
+      },
     });
 
     return res.status(201).json({ message: 'Dispute opened successfully', dispute: { ...dispute, evidence: [] } });
@@ -279,6 +291,18 @@ export const addEvidence = async (req: AuthenticatedRequest, res: Response): Pro
       sender: actor,
     });
 
+    await recordAuditEvent({
+      projectId: dispute.project_id ?? dispute.projectId ?? (participants.project as any).id,
+      actorAddress: actor,
+      action: 'dispute.evidence_added',
+      metadata: {
+        dispute_id: id,
+        evidence_id: evidence.id,
+        file_name: evidence.file_name ?? validation.data.file_name,
+        content_hash: evidence.content_hash ?? null,
+      },
+    });
+
     return res.status(201).json({ message: 'Evidence submitted successfully', evidence });
   } catch (err) {
     return fail(res, 'Failed to store evidence', err);
@@ -332,6 +356,17 @@ export const resolveDispute = async (req: AuthenticatedRequest, res: Response): 
       title: 'Dispute Ruling Issued ⚖️',
       message: `An arbiter ruled on the dispute for '${participants.project.title}'.`,
       sender: actor,
+    });
+
+    await recordAuditEvent({
+      projectId: resolved.project_id ?? (participants.project as any).id ?? '',
+      actorAddress: actor,
+      action: 'dispute.resolved',
+      metadata: {
+        dispute_id: id,
+        resolution_details: validation.data.resolution_details,
+        resolved_by: actor,
+      },
     });
 
     return res.json({ message: 'Dispute resolved successfully', dispute: resolved });

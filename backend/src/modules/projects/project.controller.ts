@@ -13,6 +13,7 @@ import {
   validateMilestoneDependencies,
 } from '../../shared/utils/validators.js';
 import { AuthenticatedRequest } from '../../shared/middleware/auth.js';
+import { recordAuditEvent } from '../../services/auditLog.service.js';
 import {
   auditDenied,
   getProjectParticipants,
@@ -257,7 +258,6 @@ export const createProject = async (req: Request, res: Response): Promise<any> =
     if (freelancer_address && sameAddress(freelancer_address, clientAddress)) {
       return res.status(400).json({ error: 'client_address and freelancer_address must be different wallets' });
     }
-    const clientAddress = sessionAddress;
 
     // Validate supplied milestones before creating the project (#366):
     // 1. Schema validation, 2. Exact stroop sum === project.budget, 3. Acyclic in-range depends_on DAG.
@@ -448,6 +448,29 @@ export const createProject = async (req: Request, res: Response): Promise<any> =
     if (scopedIdempotencyKey) {
       await saveIdempotentProjectId(scopedIdempotencyKey, newProject.id);
     }
+
+    await recordAuditEvent({
+      projectId: newProject.id,
+      actorAddress: clientAddress,
+      action: 'project.created',
+      metadata: {
+        title,
+        description,
+        category: projectPayload.category,
+        budget,
+        status: projectPayload.status,
+        visibility: projectPayload.visibility,
+        client_address: clientAddress,
+        freelancer_address: freelancer_address || null,
+        contract_id: projectPayload.contract_id ?? null,
+        project_id_onchain: projectPayload.project_id_onchain ?? null,
+        milestones: (validatedMilestones || []).map((m: any) => ({
+          milestone_index: m.milestone_index,
+          title: m.title,
+          amount: m.amount,
+        })),
+      },
+    });
 
     const enrichedProject = await loadEnrichedProjectResponse(newProject, clientAddress, freelancer_address || null);
 
@@ -753,6 +776,16 @@ export const updateProject = async (req: AuthenticatedRequest, res: Response): P
     }
 
     logger.info(`Project ${id} updated by ${actor} (${roles.join(', ') || 'platform arbiter'}): ${Object.keys(updatePayload).join(', ')}`);
+    await recordAuditEvent({
+      projectId: id,
+      actorAddress: actor,
+      action: 'project.updated',
+      metadata: {
+        actor_roles: roles,
+        changes: updatePayload,
+        status: updatePayload.status ?? currentStatus,
+      },
+    });
     return res.json({ message: 'Project updated successfully', project: updated });
   } catch (err: any) {
     logger.error('Unexpected error updating project:', err);

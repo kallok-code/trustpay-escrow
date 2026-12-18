@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getProjects, createProject, getProjectById, updateProject } from './project.controller.js';
 import { createProjectFileUploadUrl } from './project.files.controller.js';
 import { createReview, getProjectReviews } from '../reviews/review.controller.js';
+import { getProjectAuditLogHandler } from './auditLog.controller.js';
 import { cacheMiddleware, invalidateCache } from '../../shared/middleware/cache.js';
 import { authenticate, optionalAuthenticate } from '../../shared/middleware/auth.js';
 
@@ -37,6 +38,9 @@ router.patch(
 
 // Presigned file upload URLs with SHA-256 commitment (#368)
 router.post('/:id/files/upload-url', authenticate, createProjectFileUploadUrl);
+
+// Tamper-evident hash-chained audit trail (#479)
+router.get('/:id/audit-log', optionalAuthenticate, getProjectAuditLogHandler);
 
 // Mutual reviews on completed escrows (#356)
 router.get('/:id/reviews', optionalAuthenticate, getProjectReviews);
