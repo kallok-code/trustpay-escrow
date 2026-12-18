@@ -257,7 +257,6 @@ export const createProject = async (req: Request, res: Response): Promise<any> =
     if (freelancer_address && sameAddress(freelancer_address, clientAddress)) {
       return res.status(400).json({ error: 'client_address and freelancer_address must be different wallets' });
     }
-    const clientAddress = sessionAddress;
 
     // Validate supplied milestones before creating the project (#366):
     // 1. Schema validation, 2. Exact stroop sum === project.budget, 3. Acyclic in-range depends_on DAG.
