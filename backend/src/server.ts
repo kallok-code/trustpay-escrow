@@ -9,6 +9,7 @@ import { attachCollaborationWebSocket } from './services/collaboration.service.j
 import { realtimeService } from './services/realtime.service.js';
 import { redisCache } from './config/redis.js';
 import { disconnectPrisma } from './config/prisma.js';
+import { notificationQueue } from './modules/notifications/notificationQueue.service.js';
 
 const server = createServer(app);
 const collaborationWebSocket = attachCollaborationWebSocket(server);
@@ -30,6 +31,7 @@ async function shutdown(signal: string): Promise<void> {
   realtimeService.stopHeartbeat();
   collaborationWebSocket.close();
   await new Promise<void>((resolve) => server.close(() => resolve()));
+  await notificationQueue.drain();
   await redisCache.disconnect();
   await disconnectPrisma();
 }
